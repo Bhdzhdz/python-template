@@ -1,3 +1,9 @@
+## v1.8.0 (2026-11-29)
+
+### Feat
+
+- add FastAPI/Slack Bolt boilerplates, parallel gates, update automation, and consistency checks
+
 ## v1.7.0 (2026-11-29)
 
 ### Feat
