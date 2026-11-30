@@ -1,5 +1,7 @@
 # Exclude agent workflows, templates, and lockfiles from default rg/fd searches to save tokens
 .agents/
+.claude/
+.github/skills/
 .specify/
 .copier-answers.yml
 uv.lock

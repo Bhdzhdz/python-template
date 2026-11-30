@@ -23,3 +23,4 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: ./scripts/check.sh
+      - run: uv build -q

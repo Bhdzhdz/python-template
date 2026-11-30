@@ -26,10 +26,12 @@ uvx prek update -c template/.pre-commit-config.yaml
 echo "==> Syncing uv version in template/Dockerfile.jinja and template/pyproject.toml.jinja..."
 uv_ver="$(uv --version | awk '{print $2}')"
 if [[ -n "$uv_ver" ]]; then
-    sed -i -E "s|(ghcr\.io/astral-sh/uv:)[0-9]+\.[0-9]+\.[0-9]+|\1${uv_ver}|g" template/Dockerfile.jinja
+    sed -E "s|(ghcr\.io/astral-sh/uv:)[0-9]+\.[0-9]+\.[0-9]+|\1${uv_ver}|g" template/Dockerfile.jinja > template/Dockerfile.jinja.tmp
+    mv template/Dockerfile.jinja.tmp template/Dockerfile.jinja
     IFS='.' read -r uv_maj uv_min _ <<< "$uv_ver"
     uv_next_min=$((uv_min + 1))
-    sed -i -E "s|uv_build>=[0-9]+\.[0-9]+\.[0-9]+,<[0-9]+\.[0-9]+\.[0-9]+|uv_build>=${uv_maj}.${uv_min}.0,<${uv_maj}.${uv_next_min}.0|g" template/pyproject.toml.jinja
+    sed -E "s|uv_build>=[0-9]+\.[0-9]+\.[0-9]+,<[0-9]+\.[0-9]+\.[0-9]+|uv_build>=${uv_maj}.${uv_min}.0,<${uv_maj}.${uv_next_min}.0|g" template/pyproject.toml.jinja > template/pyproject.toml.jinja.tmp
+    mv template/pyproject.toml.jinja.tmp template/pyproject.toml.jinja
 fi
 
 if [[ "$sync_speckit" -eq 1 ]]; then

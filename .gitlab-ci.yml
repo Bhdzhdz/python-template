@@ -2,6 +2,7 @@ stages:
   - test
 
 variables:
+  GIT_DEPTH: 0
   UV_CACHE_DIR: .uv-cache
   UV_LINK_MODE: copy
 
@@ -17,4 +18,5 @@ smoke-test:
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null
     - git config --global user.name "CI Smoke Test"
     - git config --global user.email "ci@example.com"
+    - uvx prek run --all-files
     - ./scripts/smoke-test.sh

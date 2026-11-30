@@ -1,5 +1,6 @@
 _subdirectory: template
 _min_copier_version: "9.0.0"
+_preserve_symlinks: true
 
 _skip_if_exists:
   - "src/**/__init__.py"
@@ -14,6 +15,7 @@ project_slug:
   type: str
   help: Repo / distribution name (kebab-case)
   default: "{{ project_name | lower | replace(' ', '-') | replace('_', '-') }}"
+  validator: "{% if not (project_slug | regex_search('^[a-z0-9]+(?:-[a-z0-9]+)*$')) %}project_slug must be lowercase kebab-case (a-z, 0-9, hyphens){% endif %}"
 
 package_name:
   type: str

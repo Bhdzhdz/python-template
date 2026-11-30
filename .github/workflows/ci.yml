@@ -21,7 +21,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+      - run: uvx prek run --all-files
       - run: ./scripts/smoke-test.sh
+      - name: Docker build and run smoke test
+        run: |
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          uvx copier copy --trust --defaults --vcs-ref=HEAD \
+            --data project_name="Smoke Test" \
+            . "$tmp/docker-smoke"
+          docker build -t smoke-test "$tmp/docker-smoke"
+          out="$(docker run --rm smoke-test)"
+          test "$out" = "0.1.0"

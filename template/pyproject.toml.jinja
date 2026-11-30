@@ -1,11 +1,11 @@
 [project]
 name = "{{ project_slug }}"
 version = "0.1.0"
-description = "{{ description }}"
+description = {{ description | tojson }}
 readme = "README.md"
 requires-python = ">={{ python_version }}"
 {%- if author_name %}
-authors = [{ name = "{{ author_name }}"{% if author_email %}, email = "{{ author_email }}"{% endif %} }]
+authors = [{ name = {{ author_name | tojson }}{% if author_email %}, email = {{ author_email | tojson }}{% endif %} }]
 {%- endif %}
 classifiers = ["Private :: Do Not Upload"]
 dependencies = []

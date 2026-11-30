@@ -45,6 +45,6 @@ repos:
         name: project quality gates (ty, deptry, vulture, import-linter, pylint, codeaudit, uv-audit, complexipy, pytest)
         entry: scripts/check.sh
         language: system
-        types: [python]
+        files: (\.py$|^pyproject\.toml$|^uv\.lock$)
         pass_filenames: false
         stages: [pre-push]

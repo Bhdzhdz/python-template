@@ -17,6 +17,6 @@ check:
     paths:
       - $UV_CACHE_DIR
   script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null
     - uv sync --locked
     - ./scripts/check.sh
+    - uv build -q
