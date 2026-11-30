@@ -1,0 +1,46 @@
+"""FastAPI application factory."""
+
+{% if app_template == "fastapi-slack-bolt" -%}
+from typing import TYPE_CHECKING
+
+from fastapi import FastAPI, Request, Response
+from slack_bolt.adapter.fastapi.async_handler import AsyncSlackRequestHandler
+
+from {{ package_name }} import __version__
+from {{ package_name }}.slack import create_slack_app
+
+if TYPE_CHECKING:
+    from slack_bolt.async_app import AsyncApp
+{% else -%}
+from fastapi import FastAPI
+
+from {{ package_name }} import __version__
+{% endif %}
+
+{% if app_template == "fastapi-slack-bolt" -%}
+def create_app(slack_app: AsyncApp | None = None) -> FastAPI:
+    """Create and configure the FastAPI + Slack Bolt application."""
+    app = FastAPI(title="{{ project_name }}", version=__version__)
+    bolt_app = slack_app if slack_app is not None else create_slack_app()
+    slack_handler = AsyncSlackRequestHandler(bolt_app)
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok", "version": __version__}
+
+    @app.post("/slack/events")
+    async def slack_events(request: Request) -> Response:
+        return await slack_handler.handle(request)
+
+    return app
+{% else -%}
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application."""
+    app = FastAPI(title="{{ project_name }}", version=__version__)
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok", "version": __version__}
+
+    return app
+{% endif -%}

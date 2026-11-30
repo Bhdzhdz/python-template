@@ -8,7 +8,26 @@ requires-python = ">={{ python_version }}"
 authors = [{ name = {{ author_name | tojson }}{% if author_email %}, email = {{ author_email | tojson }}{% endif %} }]
 {%- endif %}
 classifiers = ["Private :: Do Not Upload"]
+{%- if app_template == "none" %}
 dependencies = []
+{%- elif app_template == "fastapi" %}
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+]
+{%- elif app_template == "slack-bolt" %}
+dependencies = [
+    "aiohttp>=3.11",
+    "slack-bolt>=1.21",
+]
+{%- elif app_template == "fastapi-slack-bolt" %}
+dependencies = [
+    "aiohttp>=3.11",
+    "fastapi>=0.115",
+    "slack-bolt>=1.21",
+    "uvicorn>=0.32",
+]
+{%- endif %}
 
 [build-system]
 requires = ["uv_build>=0.13.0,<0.14.0"]
@@ -29,6 +48,9 @@ lint = [
     "vulture>=2.11",
 ]
 test = [
+{%- if app_template in ["fastapi", "fastapi-slack-bolt"] %}
+    "httpx2>=0.1",
+{%- endif %}
     "pytest>=9.0",
     "pytest-cov>=5.0",
 ]
@@ -121,12 +143,34 @@ failed = true
 
 [tool.deptry]
 extend_exclude = ["tests"]
+known_first_party = ["{{ package_name }}"]
+{%- if app_template == "fastapi" %}
+
+[tool.deptry.per_rule_ignores]
+DEP002 = ["uvicorn"]
+{%- elif app_template == "slack-bolt" %}
+
+[tool.deptry.per_rule_ignores]
+DEP002 = ["aiohttp"]
+{%- elif app_template == "fastapi-slack-bolt" %}
+
+[tool.deptry.per_rule_ignores]
+DEP002 = ["aiohttp", "uvicorn"]
+{%- endif %}
 
 [tool.vulture]
 paths = ["src", "tests"]
 min_confidence = 80
 sort_by_size = true
+{%- if app_template == "none" %}
 ignore_decorators = ["@pytest.fixture"]
+{%- elif app_template == "fastapi" %}
+ignore_decorators = ["@pytest.fixture", "@app.*", "@router.*"]
+{%- elif app_template == "slack-bolt" %}
+ignore_decorators = ["@pytest.fixture", "@bolt_app.*", "@slack_app.*"]
+{%- elif app_template == "fastapi-slack-bolt" %}
+ignore_decorators = ["@pytest.fixture", "@app.*", "@router.*", "@bolt_app.*", "@slack_app.*"]
+{%- endif %}
 
 [tool.importlinter]
 root_package = "{{ package_name }}"

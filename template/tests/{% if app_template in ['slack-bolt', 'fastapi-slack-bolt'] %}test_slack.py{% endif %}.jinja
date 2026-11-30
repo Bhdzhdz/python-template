@@ -1,0 +1,68 @@
+import asyncio
+from typing import TYPE_CHECKING
+
+from slack_bolt.async_app import AsyncApp
+
+{% if app_template == "slack-bolt" -%}
+from {{ package_name }}.slack import create_slack_app, handle_ping, main, start_socket_mode
+{% else -%}
+from {{ package_name }}.slack import create_slack_app, handle_ping
+{% endif %}
+if TYPE_CHECKING:
+    import pytest
+
+
+def test_create_slack_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SLACK_BOT_TOKEN", "xoxb-test")
+    monkeypatch.setenv("SLACK_SIGNING_SECRET", "test-signing-secret")
+
+    bolt_app = create_slack_app()
+
+    assert isinstance(bolt_app, AsyncApp)
+
+
+def test_handle_ping() -> None:
+    responses: list[str] = []
+
+    async def fake_ack(text: str) -> None:
+        responses.append(text)
+
+    asyncio.run(handle_ping(fake_ack))
+
+    assert responses == ["pong"]
+{%- if app_template == "slack-bolt" %}
+
+
+def test_start_socket_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[str] = []
+
+    class FakeHandler:
+        def __init__(self, _bolt_app: AsyncApp, app_token: str) -> None:
+            self._app_token = app_token
+
+        async def start_async(self) -> None:
+            started.append(self._app_token)
+
+    monkeypatch.setenv("SLACK_BOT_TOKEN", "xoxb-test")
+    monkeypatch.setattr("{{ package_name }}.slack.AsyncSocketModeHandler", FakeHandler)
+    bolt_app = create_slack_app()
+
+    asyncio.run(start_socket_mode(bolt_app, "xapp-test"))
+
+    assert started == ["xapp-test"]
+
+
+def test_main(monkeypatch: pytest.MonkeyPatch) -> None:
+    called: list[str] = []
+
+    async def fake_start(_bolt_app: AsyncApp, app_token: str) -> None:
+        called.append(app_token)
+
+    monkeypatch.setenv("SLACK_BOT_TOKEN", "xoxb-test")
+    monkeypatch.setenv("SLACK_APP_TOKEN", "xapp-test")
+    monkeypatch.setattr("{{ package_name }}.slack.start_socket_mode", fake_start)
+
+    main()
+
+    assert called == ["xapp-test"]
+{%- endif %}

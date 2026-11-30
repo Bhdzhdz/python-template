@@ -96,3 +96,18 @@ test ! -e "$out_no_ci/.gitlab-ci.yml"
 test -f "$out_no_ci/.github/copilot-instructions.md"
 test -L "$out_no_ci/.github/skills"
 test -L "$out_no_ci/.claude/skills"
+
+# Verify optional app_template boilerplates pass all quality gates
+for tpl in fastapi slack-bolt fastapi-slack-bolt; do
+    out_tpl="$tmp/smoke-${tpl}"
+    run_copier copy --trust --defaults --vcs-ref=HEAD \
+        --data project_name="Smoke ${tpl}" \
+        --data ci_provider="none" \
+        --data app_template="$tpl" \
+        "$repo" "$out_tpl"
+    (
+        cd "$out_tpl"
+        ./scripts/check.sh
+        uv build -q
+    )
+done

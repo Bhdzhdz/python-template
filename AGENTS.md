@@ -4,7 +4,7 @@ Keep token usage low and responses concise (answer first, state changes in 1–3
 
 ## 1. Repository Architecture & Boundaries
 - **Two-layer layout**:
-  - **Root (`/`)**: Copier template definition (`copier.yml`), template maintenance/verification scripts (`scripts/smoke-test.sh`, `scripts/update-template.sh`), root CI (`.github/workflows/ci.yml`, `.gitlab-ci.yml`), release config (`.cz.toml`, `CHANGELOG.md`), and root git hooks (`.pre-commit-config.yaml`).
+  - **Root (`/`)**: Copier template definition (`copier.yml`), template maintenance/verification scripts (`scripts/smoke-test.sh`, `scripts/update-template.sh`, `scripts/check-consistency.sh`), root CI (`.github/workflows/ci.yml`, `.github/workflows/update.yml`, `.gitlab-ci.yml`), release config (`.cz.toml`, `CHANGELOG.md`), and root git hooks (`.pre-commit-config.yaml`).
   - **Template (`template/`)**: Jinja/static skeleton rendered into downstream projects (`_subdirectory: template`).
 - **Context hygiene**:
   - **Do NOT read or edit vendored Spec Kit files** (`template/.specify/` and `template/.agents/skills/speckit-*`) unless specifically working on Spec Kit integration. They are refreshed via `./scripts/update-template.sh --speckit`.
@@ -12,7 +12,7 @@ Keep token usage low and responses concise (answer first, state changes in 1–3
   - **Never leave scratch directories in the workspace**: Always test template rendering in `mktemp -d` with `trap 'rm -rf "$tmp"' EXIT` (or run `./scripts/smoke-test.sh`).
 - **Downstream `copier update` safety**:
   - Preserve `template/{{ _copier_conf.answers_file }}.jinja` so `copier update` works in generated projects.
-  - Keep downstream-owned starter files in `copier.yml` `_skip_if_exists` (`src/**/__init__.py`, `tests/test_smoke.py`).
+  - Keep downstream-owned starter files in `copier.yml` `_skip_if_exists` (enforced by `scripts/check-consistency.sh`).
   - Jinja files that are invalid YAML/Python before rendering must use `.jinja` suffixes (or be excluded in root `.pre-commit-config.yaml`) so root hooks pass cleanly.
 
 ## 2. Core Design & Tooling Principles
@@ -46,12 +46,12 @@ When adding, removing, or modifying a quality gate, tool, CLI flag, or `copier.y
 ## 4. Verification, Commits & Release Workflow
 - **Verify every change**:
   ```bash
-  ./scripts/smoke-test.sh        # renders template (--vcs-ref=HEAD) + runs map.sh, check.sh, just, pytest, uv build, re-copy & ci_provider checks
-  uvx prek run --all-files       # runs root and template hygiene/spellcheck hooks
+  ./scripts/smoke-test.sh        # renders template (--vcs-ref=HEAD) + runs map.sh, check.sh, prek, just, pytest, uv build, copier update, ci_provider & app_template checks
+  uvx prek run --all-files       # runs root/template hygiene, spellcheck, shellcheck, and consistency invariant hooks
   ```
 - **Routine version maintenance**:
   ```bash
-  ./scripts/update-template.sh           # updates pre-commit hooks via prek + syncs uv tag (Dockerfile) & uv_build bound (pyproject.toml) + smoke test
+  ./scripts/update-template.sh           # updates pre-commit hooks (prek), uv/uv_build (PyPI), GitHub Actions refs + runs prek & smoke test
   ./scripts/update-template.sh --speckit # also refreshes vendored Spec Kit files while preserving constitution.md.jinja
   ```
 - **Commits & Releases**:

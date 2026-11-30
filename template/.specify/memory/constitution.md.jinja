@@ -12,7 +12,7 @@ All changes MUST pass `./scripts/check.sh` with zero errors before completion. E
 
 ### II. Test & Coverage Discipline (NON-NEGOTIABLE)
 - Minimum **80% branch coverage** (`pytest --cov`) across `src/{{ package_name }}`.
-- Run targeted tests (`uv run pytest -q path::test_name --tb=short`) while iterating; run the full gate (`./scripts/check.sh`) once at the end.
+- Run targeted tests (`uv run pytest path::test_name`) while iterating; run the full gate (`./scripts/check.sh`) once at the end.
 
 ### III. Self-Documenting Code for Agentic AI
 - Signatures (`def` / `class`) must have complete type annotations and descriptive names so contracts are clear from `./scripts/map.sh` or `rg -n "^(def|class) "` without reading function bodies.

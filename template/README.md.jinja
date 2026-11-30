@@ -10,6 +10,9 @@ uv run prek install                  # hooks (commit + pre-push + commit-msg)
 uv run just                          # list available justfile recipes
 uv run just fix                      # format/fix + run all 11 repo quality gates quietly
 uv run just changed                  # fast gate on all git-changed Python files
+{%- if app_template != "none" %}
+uv run just serve                    # run local application server
+{%- endif %}
 ./scripts/map.sh                     # compact AST map (files, line ranges, typed signatures, class fields)
 ./scripts/check.sh --fix src/file.py # fast single-file gate + matching test
 ./scripts/check.sh --fix --changed   # fast gate on all git-changed Python files
@@ -20,7 +23,7 @@ Individual checks (all orchestrated by `./scripts/check.sh`; see `AGENTS.md` and
 
 ```bash
 uv run just audit                      # codeaudit SAST + uv audit CVE check
-uv run pytest -q path::test_name       # fast single test (no coverage table)
+uv run pytest path::test_name          # fast single test (-q --tb=short is default)
 uv run pytest --cov                    # full test suite + >=80% branch coverage
 ```
 
@@ -30,5 +33,13 @@ Pre-commit (`prek`) runs ruff + hygiene checks; pre-push and CI run `./scripts/c
 
 ```bash
 docker build -t {{ project_slug }} .
+{%- if app_template == "fastapi" %}
+docker run --rm -p 8000:8000 {{ project_slug }}
+{%- elif app_template == "fastapi-slack-bolt" %}
+docker run --rm --env-file .env -p 8000:8000 {{ project_slug }}
+{%- elif app_template == "slack-bolt" %}
+docker run --rm --env-file .env {{ project_slug }}
+{%- else %}
 docker run --rm {{ project_slug }}
+{%- endif %}
 ```

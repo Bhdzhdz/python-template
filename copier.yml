@@ -4,7 +4,11 @@ _preserve_symlinks: true
 
 _skip_if_exists:
   - "src/**/__init__.py"
+  - "src/**/app.py"
+  - "src/**/slack.py"
   - "tests/test_smoke.py"
+  - "tests/test_app.py"
+  - "tests/test_slack.py"
 
 project_name:
   type: str
@@ -47,6 +51,12 @@ ci_provider:
   help: CI/CD pipeline configuration to include
   choices: ["github", "gitlab", "both", "none"]
   default: "github"
+
+app_template:
+  type: str
+  help: Optional application starter boilerplate
+  choices: ["none", "fastapi", "slack-bolt", "fastapi-slack-bolt"]
+  default: "none"
 
 _tasks:
   - "git rev-parse --git-dir >/dev/null 2>&1 || git init -b main"

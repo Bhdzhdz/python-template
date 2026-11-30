@@ -1,0 +1,51 @@
+name: Update Template Pins
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      speckit:
+        description: Also refresh vendored Spec Kit files (--speckit)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Run update-template.sh
+        run: |
+          if [ "${{ inputs.speckit }}" = "true" ]; then
+            ./scripts/update-template.sh --speckit
+          else
+            ./scripts/update-template.sh
+          fi
+      - name: Open or update maintenance PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/update-template
+          delete-branch: true
+          commit-message: "chore: update template versions and hooks"
+          title: "chore: update template versions and hooks"
+          body: |
+            Automated weekly maintenance via `./scripts/update-template.sh`:
+            - Pre-commit hook revisions (`prek update`)
+            - Latest `uv` / `uv_build` versions from PyPI
+            - Synced GitHub Actions refs from root CI into template CI
+            - Verified with `uvx prek run --all-files` and `./scripts/smoke-test.sh`

@@ -26,12 +26,23 @@ test *args:
 
 # Run full test suite with branch coverage gate (>=80%)
 cov:
-    uv run pytest -x --cov --no-cov-on-fail
+    uv run pytest -x --cov
 
 # Run SAST security scan on src/ and CVE audit on locked dependencies
 audit:
     uv run codeaudit cimode src
     uv audit --preview-features audit-command --locked
+{%- if app_template in ["fastapi", "fastapi-slack-bolt"] %}
+
+# Run local FastAPI dev server with auto-reload
+serve *args:
+    uv run uvicorn {{ package_name }}.app:create_app --factory --reload {% raw %}{{ args }}{% endraw %}
+{%- elif app_template == "slack-bolt" %}
+
+# Run local Slack Bolt Socket Mode app
+serve:
+    uv run python -m {{ package_name }}.slack
+{%- endif %}
 
 # Interactive Conventional Commit prompt
 commit:
@@ -41,14 +52,26 @@ commit:
 bump *args:
     uv run cz bump {% raw %}{{ args }}{% endraw %}
 
+# Pull updates from the Copier template
+update *args:
+    uvx copier update --trust {% raw %}{{ args }}{% endraw %}
+
 # Build Docker image
 docker-build:
     docker build -t {{ project_slug }} .
 
 # Run Docker container
 docker-run:
+{%- if app_template == "fastapi" %}
+    docker run --rm -p 8000:8000 {{ project_slug }}
+{%- elif app_template == "fastapi-slack-bolt" %}
+    docker run --rm --env-file .env -p 8000:8000 {{ project_slug }}
+{%- elif app_template == "slack-bolt" %}
+    docker run --rm --env-file .env {{ project_slug }}
+{%- else %}
     docker run --rm {{ project_slug }}
+{%- endif %}
 
 # Remove tool caches and build artifacts
 clean:
-    rm -rf .ruff_cache .pytest_cache .import_linter_cache .coverage .coverage.* htmlcov dist build
+    rm -rf .ruff_cache .pytest_cache .import_linter_cache .coverage .coverage.* coverage.xml htmlcov dist build *.egg-info

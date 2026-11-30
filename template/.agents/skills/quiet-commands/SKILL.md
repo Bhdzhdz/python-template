@@ -20,7 +20,7 @@ Tool output is billed as input tokens on every later turn. Keep it small.
 | Dependency hygiene | `uv run deptry .` |
 | Dead code | `uv run vulture` |
 | Import boundaries | `uv run lint-imports` |
-| Duplication | `uv run pylint` |
+| Duplication & module size | `uv run pylint` |
 | SAST security | `uv run codeaudit cimode src` |
 | Dependency CVE audit | `uv audit --preview-features audit-command --locked` |
 | Cognitive complexity | `uv run complexipy` |

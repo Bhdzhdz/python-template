@@ -1,0 +1,51 @@
+"""Slack Bolt async application."""
+
+from __future__ import annotations
+
+{% if app_template == "slack-bolt" -%}
+import asyncio
+import os
+from typing import TYPE_CHECKING
+
+from slack_bolt.adapter.socket_mode.async_handler import AsyncSocketModeHandler
+from slack_bolt.async_app import AsyncApp
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+{% else -%}
+from typing import TYPE_CHECKING
+
+from slack_bolt.async_app import AsyncApp
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+{% endif %}
+
+async def handle_ping(ack: Callable[[str], Awaitable[object]]) -> None:
+    """Respond to the /ping slash command."""
+    await ack("pong")
+
+
+def create_slack_app() -> AsyncApp:
+    """Create and configure the Slack Bolt AsyncApp."""
+    bolt_app = AsyncApp()
+    bolt_app.command("/ping")(handle_ping)
+    return bolt_app
+{%- if app_template == "slack-bolt" %}
+
+
+async def start_socket_mode(bolt_app: AsyncApp, app_token: str) -> None:
+    """Start the Slack Bolt app using Socket Mode."""
+    handler = AsyncSocketModeHandler(bolt_app, app_token)
+    await handler.start_async()
+
+
+def main() -> None:
+    """Run the Slack Bolt Socket Mode entrypoint."""
+    bolt_app = create_slack_app()
+    asyncio.run(start_socket_mode(bolt_app, os.environ["SLACK_APP_TOKEN"]))
+
+
+if __name__ == "__main__":
+    main()
+{%- endif %}

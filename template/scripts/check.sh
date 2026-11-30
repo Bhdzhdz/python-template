@@ -89,24 +89,44 @@ if [[ "$changed" -eq 1 ]]; then
 fi
 
 failed=0
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT
 
-run_gate() {
+gate_names=()
+gate_pids=()
+gate_logs=()
+gate_idx=0
+
+start_gate() {
     local name="$1"
     shift
-    local out
-    if ! out="$("$@" 2>&1)"; then
-        echo "FAIL [$name]:"
-        local total_lines
-        total_lines="$(printf '%s\n' "$out" | awk 'END { print NR }')"
-        if [[ "$total_lines" -gt 60 ]]; then
-            printf '%s\n' "$out" | head -n 30 || true
-            echo "... ($((total_lines - 60)) lines truncated) ..."
-            printf '%s\n' "$out" | tail -n 30 || true
-        else
-            printf '%s\n' "$out"
+    local log="$tmp_dir/gate_${gate_idx}.log"
+    gate_names+=("$name")
+    gate_logs+=("$log")
+    gate_idx=$((gate_idx + 1))
+    "$@" >"$log" 2>&1 &
+    gate_pids+=("$!")
+}
+
+wait_gates() {
+    local i pid name log total_lines
+    for i in "${!gate_pids[@]}"; do
+        pid="${gate_pids[$i]}"
+        name="${gate_names[$i]}"
+        log="${gate_logs[$i]}"
+        if ! wait "$pid"; then
+            echo "FAIL [$name]:"
+            total_lines="$(awk 'END { print NR }' "$log")"
+            if [[ "$total_lines" -gt 60 ]]; then
+                head -n 30 "$log" || true
+                echo "... ($((total_lines - 60)) lines truncated) ..."
+                tail -n 30 "$log" || true
+            else
+                cat "$log"
+            fi
+            failed=1
         fi
-        failed=1
-    fi
+    done
 }
 
 if [[ ${#targets[@]} -gt 0 ]]; then
@@ -114,10 +134,10 @@ if [[ ${#targets[@]} -gt 0 ]]; then
         uv run ruff check --fix -q "${targets[@]}" || true
         uv run ruff format -q "${targets[@]}"
     fi
-    run_gate "ruff-lint" uv run ruff check "${targets[@]}"
-    run_gate "ruff-format" uv run ruff format --check -q "${targets[@]}"
-    run_gate "ty" uv run ty check "${targets[@]}"
-    run_gate "complexipy" uv run complexipy "${targets[@]}"
+    start_gate "ruff-lint" uv run ruff check "${targets[@]}"
+    start_gate "ruff-format" uv run ruff format --check -q "${targets[@]}"
+    start_gate "ty" uv run ty check "${targets[@]}"
+    start_gate "complexipy" uv run complexipy "${targets[@]}"
 
     pytest_targets=()
     has_src_target=0
@@ -126,7 +146,7 @@ if [[ ${#targets[@]} -gt 0 ]]; then
         if [[ ("$target" == "src" || "$target" == src/*) && (-f "$target" || -d "$target") ]]; then
             has_src_target=1
             pytest_targets+=("$target")
-            run_gate "codeaudit ($target)" uv run codeaudit cimode "$target"
+            start_gate "codeaudit ($target)" uv run codeaudit cimode "$target"
             if [[ -f "$target" ]]; then
                 base="$(basename "$target" .py)"
                 while IFS= read -r tf; do
@@ -151,24 +171,26 @@ if [[ ${#targets[@]} -gt 0 ]]; then
         while IFS= read -r ut; do
             [[ -n "$ut" ]] && unique_tests+=("$ut")
         done < <(printf '%s\n' "${pytest_targets[@]}" | sort -u)
-        run_gate "pytest" uv run pytest "${unique_tests[@]}" -x
+        start_gate "pytest" uv run pytest "${unique_tests[@]}" -x
     fi
+    wait_gates
 else
     if [[ "$fix" -eq 1 ]]; then
         uv run ruff check --fix -q . || true
         uv run ruff format -q .
     fi
-    run_gate "ruff-lint" uv run ruff check .
-    run_gate "ruff-format" uv run ruff format --check -q .
-    run_gate "ty" uv run ty check
-    run_gate "deptry" uv run deptry .
-    run_gate "vulture" uv run vulture
-    run_gate "import-linter" uv run lint-imports
-    run_gate "pylint" uv run pylint
-    run_gate "codeaudit" uv run codeaudit cimode src
-    run_gate "uv-audit" uv audit --preview-features audit-command --locked
-    run_gate "complexipy" uv run complexipy
-    run_gate "pytest" uv run pytest -x --cov --no-cov-on-fail
+    start_gate "ruff-lint" uv run ruff check .
+    start_gate "ruff-format" uv run ruff format --check -q .
+    start_gate "ty" uv run ty check
+    start_gate "deptry" uv run deptry .
+    start_gate "vulture" uv run vulture
+    start_gate "import-linter" uv run lint-imports
+    start_gate "pylint" uv run pylint
+    start_gate "codeaudit" uv run codeaudit cimode src
+    start_gate "uv-audit" uv audit --preview-features audit-command --locked
+    start_gate "complexipy" uv run complexipy
+    start_gate "pytest" uv run pytest -x --cov
+    wait_gates
 fi
 
 if [[ "$failed" -eq 0 ]]; then
