@@ -1,3 +1,9 @@
+## v1.7.0 (2026-11-29)
+
+### Feat
+
+- harden template scripts, CI, and multi-harness AI agent support
+
 ## v1.6.0 (2026-11-15)
 
 ### Feat
