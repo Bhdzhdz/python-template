@@ -37,7 +37,7 @@ jobs:
             ./scripts/update-template.sh
           fi
       - name: Open or update maintenance PR
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           branch: chore/update-template
           delete-branch: true
