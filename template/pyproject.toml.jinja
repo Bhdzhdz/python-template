@@ -13,6 +13,7 @@ dependencies = []
 {%- elif app_template == "fastapi" %}
 dependencies = [
     "fastapi>=0.115",
+    "opentelemetry-api<1.46",
     "uvicorn>=0.32",
 ]
 {%- elif app_template == "slack-bolt" %}
@@ -24,6 +25,7 @@ dependencies = [
 dependencies = [
     "aiohttp>=3.11",
     "fastapi>=0.115",
+    "opentelemetry-api<1.46",
     "slack-bolt>=1.21",
     "uvicorn>=0.32",
 ]
