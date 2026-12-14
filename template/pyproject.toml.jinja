@@ -13,6 +13,7 @@ dependencies = []
 {%- elif app_template == "fastapi" %}
 dependencies = [
     "fastapi>=0.115",
+    "opentelemetry-api<1.46",
     "uvicorn>=0.32",
 ]
 {%- elif app_template == "slack-bolt" %}
@@ -24,6 +25,7 @@ dependencies = [
 dependencies = [
     "aiohttp>=3.11",
     "fastapi>=0.115",
+    "opentelemetry-api<1.46",
     "slack-bolt>=1.21",
     "uvicorn>=0.32",
 ]
@@ -147,7 +149,7 @@ known_first_party = ["{{ package_name }}"]
 {%- if app_template == "fastapi" %}
 
 [tool.deptry.per_rule_ignores]
-DEP002 = ["uvicorn"]
+DEP002 = ["opentelemetry-api", "uvicorn"]
 {%- elif app_template == "slack-bolt" %}
 
 [tool.deptry.per_rule_ignores]
@@ -155,7 +157,7 @@ DEP002 = ["aiohttp"]
 {%- elif app_template == "fastapi-slack-bolt" %}
 
 [tool.deptry.per_rule_ignores]
-DEP002 = ["aiohttp", "uvicorn"]
+DEP002 = ["aiohttp", "opentelemetry-api", "uvicorn"]
 {%- endif %}
 
 [tool.vulture]
